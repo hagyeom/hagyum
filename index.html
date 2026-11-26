@@ -1,0 +1,3379 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>절제 노트 · Anti-To-Do</title>
+    <meta name="description" content="오늘 하지 말아야 할 행동을 통제하고 핵심 3가지 과제에 집중하는 미니멀 자기관리 웹 앱" />
+    <meta property="og:title" content="절제 노트 · Anti-To-Do" />
+    <meta property="og:description" content="오늘 하지 말아야 할 행동을 통제하고 핵심 3가지 과제에 집중하는 미니멀 자기관리 웹 앱" />
+    <meta property="og:type" content="website" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+    <style id="app-styles">
+      :root {
+        --bg-canvas: #f7f8fa;
+        --bg-surface: #ffffff;
+        --bg-subtle: #f3f4f6;
+        --bg-muted: #f9fafb;
+        --border-hairline: #e5e7eb;
+        --border-strong: #d1d5db;
+        --text-primary: #111827;
+        --text-secondary: #4b5563;
+        --text-muted: #6b7280;
+        --text-faint: #9ca3af;
+        --navy: #142b47;
+        --navy-hover: #0e2036;
+        --navy-tint: rgba(20, 43, 71, 0.04);
+        --crimson: #b91c1c;
+        --crimson-hover: #991b1b;
+        --crimson-border: #fca5a5;
+        --font-sans: 'Plus Jakarta Sans', 'IBM Plex Sans KR', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+        --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+
+      html {
+        font-family: var(--font-sans);
+        scroll-behavior: smooth;
+        background-color: var(--bg-canvas);
+        color: var(--text-primary);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        background-color: var(--bg-canvas);
+        color: var(--text-primary);
+        line-height: 1.5;
+      }
+
+      button,
+      input {
+        font-family: inherit;
+      }
+
+      button:focus-visible,
+      input:focus-visible,
+      a:focus-visible {
+        outline: 2px solid var(--navy);
+        outline-offset: 2px;
+      }
+
+      .tabular {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+      }
+
+      /* Top Header (3-Zone Contract) */
+      .site-header {
+        position: sticky;
+        top: 0;
+        z-index: 20;
+        background-color: rgba(255, 255, 255, 0.96);
+        backdrop-filter: blur(6px);
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .header-inner {
+        max-width: 1152px;
+        margin: 0 auto;
+        padding: 0 16px;
+        height: 64px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 32px;
+      }
+
+      .brand-link {
+        font-size: 17px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--text-primary);
+        text-decoration: none;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .header-nav {
+        display: none;
+        align-items: center;
+        gap: 28px;
+      }
+
+      .header-nav a {
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--text-secondary);
+        text-decoration: none;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: color 150ms ease;
+      }
+
+      .header-nav a:hover {
+        color: var(--text-primary);
+      }
+
+      .btn-primary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 8px 16px;
+        font-size: 13px;
+        font-weight: 500;
+        color: #ffffff;
+        background-color: var(--navy);
+        border: 1px solid var(--navy);
+        border-radius: 8px;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 150ms ease, opacity 150ms ease;
+      }
+
+      .btn-primary:hover:not(:disabled) {
+        background-color: var(--navy-hover);
+      }
+
+      .btn-primary:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+
+      /* Main Layout */
+      .main-container {
+        flex: 1;
+        width: 100%;
+        max-width: 1152px;
+        margin: 0 auto;
+        padding: 24px 16px 40px;
+      }
+
+      .workspace-bar {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        padding-bottom: 24px;
+        margin-bottom: 28px;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .workspace-title {
+        margin: 0;
+        font-size: 21px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--text-primary);
+        text-wrap: balance;
+      }
+
+      .workspace-sub {
+        margin: 6px 0 0;
+        font-size: 13px;
+        color: var(--text-muted);
+      }
+
+      .workspace-controls {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+
+      .date-stepper {
+        display: inline-flex;
+        align-items: center;
+        height: 40px;
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: 8px;
+      }
+
+      .date-step-btn {
+        width: 36px;
+        height: 100%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: transparent;
+        border: none;
+        color: var(--text-secondary);
+        cursor: pointer;
+        transition: background-color 150ms ease, color 150ms ease;
+      }
+
+      .date-step-btn:first-child {
+        border-radius: 7px 0 0 7px;
+      }
+
+      .date-step-btn:last-child {
+        border-radius: 0 7px 7px 0;
+      }
+
+      .date-step-btn:hover:not(:disabled) {
+        background-color: var(--bg-muted);
+        color: var(--text-primary);
+      }
+
+      .date-step-btn:disabled {
+        opacity: 0.3;
+        cursor: not-allowed;
+      }
+
+      .date-label {
+        padding: 0 12px;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--text-primary);
+        white-space: nowrap;
+      }
+
+      .btn-outline {
+        height: 40px;
+        padding: 0 14px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--text-primary);
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: 8px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: border-color 150ms ease, background-color 150ms ease;
+      }
+
+      .btn-outline:hover {
+        border-color: var(--navy);
+        background-color: var(--bg-muted);
+      }
+
+      .btn-outline-navy {
+        color: var(--navy);
+        border-color: var(--border-strong);
+      }
+
+      /* 2-Column Responsive Grid */
+      .workspace-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 24px;
+        align-items: start;
+      }
+
+      .left-column {
+        display: flex;
+        flex-direction: column;
+        gap: 24px;
+      }
+
+      .card {
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: 12px;
+        padding: 20px;
+      }
+
+      .section-header {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        padding-bottom: 18px;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .section-title {
+        margin: 0;
+        font-size: 18px;
+        font-weight: 600;
+        letter-spacing: -0.015em;
+        color: var(--text-primary);
+      }
+
+      .section-desc {
+        margin: 4px 0 0;
+        font-size: 13px;
+        color: var(--text-muted);
+      }
+
+      .meta-inline {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: var(--text-muted);
+        white-space: nowrap;
+      }
+
+      .meta-navy {
+        color: var(--navy);
+        font-weight: 600;
+      }
+
+      .meta-crimson {
+        color: var(--crimson);
+        font-weight: 600;
+      }
+
+      /* Forms & Inputs */
+      .input-row {
+        margin-top: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .text-input {
+        width: 100%;
+        height: 44px;
+        padding: 0 14px;
+        font-size: 14px;
+        color: var(--text-primary);
+        background-color: var(--bg-muted);
+        border: 1px solid var(--border-hairline);
+        border-radius: 8px;
+        transition: background-color 150ms ease, border-color 150ms ease;
+      }
+
+      .text-input::placeholder {
+        color: var(--text-faint);
+      }
+
+      .text-input:focus {
+        outline: none;
+        background-color: var(--bg-surface);
+        border-color: var(--navy);
+      }
+
+      .btn-submit {
+        height: 44px;
+        padding: 0 18px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        font-size: 14px;
+        font-weight: 500;
+        color: #ffffff;
+        background-color: var(--navy);
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: background-color 150ms ease, opacity 150ms ease;
+      }
+
+      .btn-submit-dark {
+        background-color: var(--text-primary);
+      }
+
+      .btn-submit-dark:hover:not(:disabled) {
+        background-color: #1f2937;
+      }
+
+      .btn-submit:hover:not(:disabled) {
+        background-color: var(--navy-hover);
+      }
+
+      .btn-submit:disabled {
+        opacity: 0.4;
+        cursor: not-allowed;
+      }
+
+      .utility-links {
+        margin-top: 12px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 16px;
+      }
+
+      .text-btn {
+        background: none;
+        border: none;
+        padding: 4px 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text-secondary);
+        cursor: pointer;
+        transition: color 150ms ease;
+      }
+
+      .text-btn:hover {
+        color: var(--text-primary);
+      }
+
+      .text-btn-navy {
+        color: var(--navy);
+      }
+
+      .text-btn-navy:hover {
+        text-decoration: underline;
+      }
+
+      .presets-drawer {
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid #f3f4f6;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .preset-btn {
+        padding: 6px 12px;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text-secondary);
+        background-color: var(--bg-muted);
+        border: 1px solid var(--border-hairline);
+        border-radius: 6px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: border-color 150ms ease, background-color 150ms ease;
+      }
+
+      .preset-btn:hover {
+        border-color: var(--text-faint);
+        background-color: var(--bg-subtle);
+      }
+
+      /* Lists */
+      .item-list {
+        list-style: none;
+        margin: 20px 0 0;
+        padding: 0;
+        border-top: 1px solid var(--border-hairline);
+      }
+
+      .item-row {
+        padding: 16px 0;
+        border-bottom: 1px solid var(--border-hairline);
+        transition: background-color 150ms ease;
+      }
+
+      .item-row:last-child {
+        border-bottom: none;
+      }
+
+      .item-row.highlight-pending {
+        background-color: var(--navy-tint);
+        margin: 0 -10px;
+        padding: 16px 10px;
+        border-radius: 8px;
+      }
+
+      .item-main {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .item-info {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        min-width: 0;
+        flex: 1;
+      }
+
+      .item-index {
+        font-size: 12px;
+        color: var(--text-faint);
+        padding-top: 3px;
+        flex-shrink: 0;
+      }
+
+      .item-title {
+        margin: 0;
+        font-size: 15px;
+        line-height: 1.5;
+        color: var(--text-primary);
+        word-break: break-word;
+      }
+
+      .item-title.is-kept {
+        font-weight: 500;
+      }
+
+      .item-title.is-failed {
+        color: var(--text-secondary);
+      }
+
+      .item-status-text {
+        margin: 2px 0 0;
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      .item-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding-left: 26px;
+        flex-shrink: 0;
+      }
+
+      .status-btn {
+        height: 36px;
+        padding: 0 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text-secondary);
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: 6px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: all 150ms ease;
+      }
+
+      .status-btn:hover {
+        border-color: var(--text-faint);
+        color: var(--text-primary);
+      }
+
+      .status-btn.active-kept {
+        background-color: var(--navy);
+        border-color: var(--navy);
+        color: #ffffff;
+      }
+
+      .status-btn.fail-btn:hover {
+        border-color: var(--crimson-border);
+        color: var(--crimson);
+      }
+
+      .status-btn.active-failed {
+        background-color: var(--crimson);
+        border-color: var(--crimson);
+        color: #ffffff;
+      }
+
+      .icon-delete-btn {
+        width: 36px;
+        height: 36px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: transparent;
+        border: none;
+        border-radius: 6px;
+        color: var(--text-faint);
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: background-color 150ms ease, color 150ms ease;
+      }
+
+      .icon-delete-btn:hover {
+        background-color: var(--bg-subtle);
+        color: var(--text-secondary);
+      }
+
+      /* One-Line Failure Reason Box */
+      .reason-box {
+        margin-top: 12px;
+        padding-left: 26px;
+      }
+
+      .reason-inner {
+        background-color: var(--bg-muted);
+        border: 1px solid var(--border-hairline);
+        border-radius: 8px;
+        padding: 12px;
+      }
+
+      .reason-label {
+        display: block;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text-secondary);
+        margin-bottom: 6px;
+      }
+
+      .reason-input {
+        width: 100%;
+        height: 36px;
+        padding: 0 10px;
+        font-size: 13px;
+        color: var(--text-primary);
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: 6px;
+      }
+
+      .reason-input:focus {
+        outline: none;
+        border-color: var(--navy);
+      }
+
+      .reason-presets {
+        margin-top: 8px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .reason-preset-btn {
+        padding: 4px 10px;
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--text-secondary);
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: 5px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: all 150ms ease;
+      }
+
+      .reason-preset-btn:hover {
+        border-color: var(--text-faint);
+      }
+
+      .reason-preset-btn.is-active {
+        background-color: #1f2937;
+        border-color: #1f2937;
+        color: #ffffff;
+      }
+
+      /* Empty State */
+      .empty-box {
+        margin-top: 20px;
+        padding: 36px 16px;
+        text-align: center;
+        border: 1px dashed var(--border-hairline);
+        border-radius: 8px;
+        background-color: var(--bg-muted);
+      }
+
+      .empty-title {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--text-secondary);
+      }
+
+      .empty-sub {
+        margin: 4px 0 0;
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      /* Core Tasks (3-slot limit) */
+      .limit-banner {
+        margin-top: 20px;
+        padding: 12px 14px;
+        background-color: var(--bg-muted);
+        border: 1px solid var(--border-hairline);
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .limit-banner p {
+        margin: 0;
+        font-size: 13px;
+        color: var(--text-secondary);
+      }
+
+      .core-row {
+        padding: 15px 0;
+        border-bottom: 1px solid var(--border-hairline);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .core-row:last-child {
+        border-bottom: none;
+      }
+
+      .core-left {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+        min-width: 0;
+        flex: 1;
+      }
+
+      .core-checkbox {
+        margin-top: 2px;
+        width: 20px;
+        height: 20px;
+        border-radius: 5px;
+        border: 1px solid var(--border-strong);
+        background-color: var(--bg-surface);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        cursor: pointer;
+        color: #ffffff;
+        transition: all 150ms ease;
+      }
+
+      .core-checkbox:hover {
+        border-color: var(--navy);
+      }
+
+      .core-checkbox.checked {
+        background-color: var(--navy);
+        border-color: var(--navy);
+      }
+
+      .core-title-btn {
+        background: none;
+        border: none;
+        padding: 0;
+        text-align: left;
+        font-size: 15px;
+        line-height: 1.5;
+        color: var(--text-primary);
+        font-weight: 500;
+        cursor: pointer;
+        word-break: break-word;
+      }
+
+      .core-title-btn.checked {
+        text-decoration: line-through;
+        color: var(--text-faint);
+        font-weight: 400;
+      }
+
+      .empty-slot-text {
+        font-size: 14px;
+        color: var(--text-faint);
+      }
+
+      /* Dashboard */
+      .segmented-control {
+        display: inline-flex;
+        padding: 4px;
+        background-color: var(--bg-subtle);
+        border-radius: 8px;
+        align-self: flex-start;
+        flex-shrink: 0;
+      }
+
+      .seg-btn {
+        padding: 6px 12px;
+        font-size: 12px;
+        font-weight: 500;
+        border: none;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--text-secondary);
+        cursor: pointer;
+        white-space: nowrap;
+        transition: all 150ms ease;
+      }
+
+      .seg-btn.is-active {
+        background-color: var(--bg-surface);
+        color: var(--text-primary);
+        box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+      }
+
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        padding: 18px 0;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .kpi-cell {
+        padding: 0 10px;
+        border-right: 1px solid var(--border-hairline);
+      }
+
+      .kpi-cell:first-child {
+        padding-left: 0;
+      }
+
+      .kpi-cell:last-child {
+        padding-right: 0;
+        border-right: none;
+      }
+
+      .kpi-label {
+        margin: 0;
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      .kpi-value {
+        margin: 6px 0 0;
+        font-size: 24px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        color: var(--text-primary);
+      }
+
+      .kpi-value.navy {
+        color: var(--navy);
+      }
+
+      .kpi-value.crimson {
+        color: var(--crimson);
+      }
+
+      .kpi-sub {
+        margin: 4px 0 0;
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      .chart-block {
+        padding: 20px 0;
+        border-bottom: 1px solid var(--border-hairline);
+      }
+
+      .chart-header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+
+      .chart-title {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-secondary);
+      }
+
+      .chart-inspect {
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      .chart-scroll {
+        width: 100%;
+        overflow-x: auto;
+      }
+
+      .chart-svg {
+        width: 100%;
+        height: 170px;
+        min-width: 280px;
+        display: block;
+      }
+
+      .chart-hint {
+        margin: 8px 0 0;
+        font-size: 11px;
+        color: var(--text-faint);
+      }
+
+      .analysis-block {
+        padding-top: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      .analysis-heading {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      .analysis-summary {
+        margin: 8px 0 0;
+        padding: 14px;
+        font-size: 13.5px;
+        line-height: 1.65;
+        color: var(--text-secondary);
+        background-color: var(--bg-muted);
+        border: 1px solid var(--border-hairline);
+        border-radius: 8px;
+      }
+
+      .analysis-cols {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 18px;
+      }
+
+      .sub-heading {
+        margin: 0 0 8px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-muted);
+      }
+
+      .stat-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        border-top: 1px solid #f3f4f6;
+      }
+
+      .stat-item {
+        padding: 9px 0;
+        border-bottom: 1px solid #f3f4f6;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 13px;
+      }
+
+      .stat-name {
+        color: var(--text-primary);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .stat-count-red {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--crimson);
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .stat-count-gray {
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--text-secondary);
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .recent-logs {
+        padding-top: 10px;
+        border-top: 1px solid #f3f4f6;
+      }
+
+      .log-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .log-item {
+        font-size: 12px;
+        color: var(--text-secondary);
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+
+      /* Footer */
+      .site-footer {
+        background-color: var(--bg-surface);
+        border-top: 1px solid var(--border-hairline);
+        margin-top: 40px;
+      }
+
+      .footer-inner {
+        max-width: 1152px;
+        margin: 0 auto;
+        padding: 18px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      .footer-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 16px;
+      }
+
+      .danger-link {
+        background: none;
+        border: none;
+        padding: 4px 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 12px;
+        color: var(--text-muted);
+        cursor: pointer;
+        transition: color 150ms ease;
+      }
+
+      .danger-link:hover {
+        color: var(--crimson);
+      }
+
+      /* Modal */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        background-color: rgba(17, 24, 39, 0.45);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 16px;
+      }
+
+      .modal-backdrop[hidden] {
+        display: none;
+      }
+
+      .modal-card {
+        background-color: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: 12px;
+        max-width: 380px;
+        width: 100%;
+        padding: 24px;
+      }
+
+      .modal-title {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--text-primary);
+      }
+
+      .modal-desc {
+        margin: 8px 0 0;
+        font-size: 13.5px;
+        line-height: 1.6;
+        color: var(--text-secondary);
+      }
+
+      .modal-actions {
+        margin-top: 20px;
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+      }
+
+      .btn-danger {
+        padding: 8px 16px;
+        font-size: 12px;
+        font-weight: 500;
+        color: #ffffff;
+        background-color: var(--crimson);
+        border: 1px solid var(--crimson);
+        border-radius: 8px;
+        cursor: pointer;
+      }
+
+      .btn-danger:hover {
+        background-color: var(--crimson-hover);
+      }
+
+      .modal-card-wide {
+        max-width: 480px;
+      }
+
+      .export-section {
+        margin-top: 16px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border-hairline);
+      }
+
+      .checkbox-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: var(--text-primary);
+        cursor: pointer;
+        user-select: none;
+      }
+
+      .checkbox-row input[type='checkbox'] {
+        width: 16px;
+        height: 16px;
+        accent-color: var(--navy);
+        cursor: pointer;
+      }
+
+      .export-btn-group {
+        margin-top: 14px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .export-hint {
+        margin: 8px 0 0;
+        font-size: 12px;
+        line-height: 1.5;
+        color: var(--text-muted);
+      }
+
+      .sync-row {
+        margin-top: 10px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .file-input-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+      }
+
+      /* Download Toast Notice */
+      .toast-notice {
+        position: fixed;
+        right: 20px;
+        bottom: 20px;
+        z-index: 60;
+        padding: 10px 16px;
+        background-color: var(--text-primary);
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 500;
+        border-radius: 8px;
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(8px);
+        transition: opacity 180ms ease, transform 180ms ease;
+      }
+
+      .toast-notice.is-visible {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      /* Responsive Breakpoints */
+      @media (min-width: 640px) {
+        .header-inner,
+        .main-container,
+        .footer-inner {
+          padding-left: 24px;
+          padding-right: 24px;
+        }
+
+        .main-container {
+          padding-top: 34px;
+        }
+
+        .card {
+          padding: 28px;
+        }
+
+        .section-header {
+          flex-direction: row;
+          align-items: baseline;
+          justify-content: space-between;
+        }
+
+        .input-row {
+          flex-direction: row;
+        }
+
+        .analysis-cols {
+          grid-template-columns: 1fr 1fr;
+        }
+
+        .log-item {
+          flex-direction: row;
+          align-items: baseline;
+          gap: 8px;
+        }
+
+        .footer-inner {
+          flex-direction: row;
+          align-items: center;
+          justify-content: space-between;
+        }
+      }
+
+      @media (min-width: 768px) {
+        .header-nav {
+          display: flex;
+        }
+
+        .workspace-bar {
+          flex-direction: row;
+          align-items: flex-end;
+          justify-content: space-between;
+        }
+
+        .item-main {
+          flex-direction: row;
+          align-items: center;
+          justify-content: space-between;
+        }
+
+        .item-actions {
+          padding-left: 0;
+        }
+      }
+
+      @media (min-width: 1024px) {
+        .header-inner,
+        .main-container,
+        .footer-inner {
+          padding-left: 32px;
+          padding-right: 32px;
+        }
+
+        .workspace-grid {
+          grid-template-columns: 7fr 5fr;
+        }
+
+        .dashboard-sticky {
+          position: sticky;
+          top: 88px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="header-inner">
+        <a href="#top" class="brand-link">절제 노트</a>
+
+        <nav class="header-nav" aria-label="주요 섹션 이동">
+          <a href="#anti-todo">절제 목록</a>
+          <a href="#core-tasks">핵심 할 일</a>
+          <a href="#dashboard">달성 리포트</a>
+        </nav>
+
+        <button type="button" id="btn-eod-review" class="btn-primary">
+          하루 마감 점검
+        </button>
+      </div>
+    </header>
+
+    <main id="top" class="main-container">
+      <div class="workspace-bar">
+        <div>
+          <h1 class="workspace-title">
+            하지 않을 행동을 통제할 때 집중력이 완성됩니다.
+          </h1>
+          <p class="workspace-sub">
+            모든 기록은 현재 브라우저에 자동 저장되며, 단일 index.html 파일로 내려받아 어디서든 바로 실행할 수 있습니다.
+          </p>
+        </div>
+
+        <div class="workspace-controls">
+          <div class="date-stepper">
+            <button type="button" id="btn-prev-day" class="date-step-btn" aria-label="이전 날짜">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m15 18-6-6 6-6"></path>
+              </svg>
+            </button>
+            <span id="current-date-label" class="date-label tabular"></span>
+            <button type="button" id="btn-next-day" class="date-step-btn" aria-label="다음 날짜" disabled="">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m9 18 6-6-6-6"></path>
+              </svg>
+            </button>
+          </div>
+
+          <button type="button" id="btn-go-today" class="btn-outline btn-outline-navy" hidden="">
+            오늘로 이동
+          </button>
+
+          <button type="button" id="btn-download-html" class="btn-outline" title="프레임워크 없는 순수 단일 index.html 파일 다운로드">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" x2="12" y1="15" y2="3"></line>
+            </svg>
+            <span>index.html 다운로드</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="workspace-grid">
+        <div class="left-column">
+          <!-- 1. Anti-To-Do List -->
+          <section id="anti-todo" class="card" aria-labelledby="anti-todo-heading">
+            <div class="section-header">
+              <div>
+                <h2 id="anti-todo-heading" class="section-title">Anti-To-Do List</h2>
+                <p class="section-desc">
+                  오늘 절대 하지 말아야 할 행동을 정하고, 하루 끝에 냉정하게 점검합니다.
+                </p>
+              </div>
+              <div id="anti-todo-meta" class="meta-inline tabular"></div>
+            </div>
+
+            <form id="anti-todo-form" __gcruniqueid="1">
+              <div class="input-row">
+                <label for="anti-todo-input" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">
+                  피해야 할 행동 입력
+                </label>
+                <input id="anti-todo-input" type="text" maxlength="80" placeholder="예: 인스타 릴스 30분 이상 보기, 공부 중에 폰 보기" class="text-input" __gcruniqueid="2">
+                <button type="submit" id="anti-todo-submit" class="btn-submit" disabled="">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M5 12h14"></path>
+                    <path d="M12 5v14"></path>
+                  </svg>
+                  <span>절제 항목 추가</span>
+                </button>
+              </div>
+
+              <div class="utility-links">
+                <button type="button" id="btn-toggle-presets" class="text-btn">
+                  <span>자주 쓰는 항목 보기</span>
+                  <svg id="presets-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                </button>
+                <button type="button" id="btn-copy-prev" class="text-btn text-btn-navy"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg><span>이전 기록 항목 불러오기 (1)</span></button>
+              </div>
+
+              <div id="presets-drawer" class="presets-drawer" hidden=""></div>
+            </form>
+
+            <div id="anti-todo-list-container"></div>
+          </section>
+
+          <!-- 2. Core 3 Tasks -->
+          <section id="core-tasks" class="card" aria-labelledby="core-tasks-heading">
+            <div class="section-header">
+              <div>
+                <h2 id="core-tasks-heading" class="section-title">오늘의 핵심 할 일</h2>
+                <p class="section-desc">
+                  우선순위 분산을 막기 위해 하루 최대 3개까지만 등록할 수 있습니다.
+                </p>
+              </div>
+              <div id="core-tasks-meta" class="meta-inline tabular"></div>
+            </div>
+
+            <div id="core-task-form-area"></div>
+            <ul id="core-tasks-list" class="item-list"></ul>
+          </section>
+        </div>
+
+        <!-- 3. Dashboard -->
+        <div class="dashboard-sticky">
+          <section id="dashboard" class="card" aria-labelledby="dashboard-heading">
+            <div class="section-header">
+              <div>
+                <h2 id="dashboard-heading" class="section-title">절제 기록 및 달성률</h2>
+                <p class="section-desc">
+                  최근 절제 흐름과 자주 무너지는 유혹 패턴을 확인합니다.
+                </p>
+              </div>
+
+              <div class="segmented-control" role="group" aria-label="기간 선택">
+                <button type="button" id="btn-win-7" class="seg-btn is-active">
+                  최근 7일
+                </button>
+                <button type="button" id="btn-win-14" class="seg-btn">
+                  최근 14일
+                </button>
+              </div>
+            </div>
+
+            <div id="dashboard-content"></div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <p id="footer-status" style="margin:0;"></p>
+        <div class="footer-actions">
+          <button type="button" id="btn-download-footer" class="text-btn text-btn-navy">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" x2="12" y1="15" y2="3"></line>
+            </svg>
+            <span>index.html 다운로드</span>
+          </button>
+          <button type="button" id="btn-open-reset" class="danger-link">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+            <span>전체 기록 초기화</span>
+          </button>
+        </div>
+      </div>
+    </footer>
+
+    <div id="reset-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="reset-dialog-title" hidden="">
+      <div class="modal-card">
+        <h3 id="reset-dialog-title" class="modal-title">
+          모든 절제 기록을 초기화할까요?
+        </h3>
+        <p class="modal-desc">
+          저장된 모든 날짜의 Anti-To-Do 목록, 실패 원인 메모, 핵심 할 일이 삭제되고 빈 상태로 시작합니다.
+        </p>
+        <div class="modal-actions">
+          <button type="button" id="btn-cancel-reset" class="btn-outline" style="height:36px;font-size:12px;">
+            취소
+          </button>
+          <button type="button" id="btn-confirm-reset" class="btn-danger">
+            초기화 실행
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div id="export-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="export-dialog-title" hidden="">
+      <div class="modal-card modal-card-wide">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+          <h3 id="export-dialog-title" class="modal-title">
+            index.html 파일 다운로드 및 데이터 연동
+          </h3>
+          <button type="button" id="btn-close-export" class="icon-delete-btn" aria-label="창 닫기">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18"></path>
+              <path d="m6 6 12 12"></path>
+            </svg>
+          </button>
+        </div>
+        <p class="modal-desc">
+          프레임워크나 빌드 도구 없이 브라우저에서 바로 실행되는 순수 단일 index.html 파일을 저장하거나 GitHub·Vercel에 그대로 배포할 수 있습니다.
+        </p>
+
+        <div class="export-section">
+          <label class="checkbox-row">
+            <input type="checkbox" id="chk-include-data" checked="">
+            <span>현재 작성된 절제 목록·할 일 기록도 파일에 함께 연동하기</span>
+          </label>
+          <p class="export-hint">
+            체크하면 다운로드한 index.html을 PC에서 더블 클릭하거나 Vercel에 올렸을 때 현재 기록이 자동으로 이어집니다.
+          </p>
+
+          <div class="export-btn-group">
+            <a id="direct-html-link" href="#" download="index.html" class="btn-primary" style="text-decoration:none;height:38px;">
+              index.html 파일 저장
+            </a>
+            <button type="button" id="btn-copy-html" class="btn-outline" style="height:38px;font-size:13px;">
+              HTML 전체 코드 복사
+            </button>
+          </div>
+          <p class="export-hint">
+            미리보기 창에서 자동 다운로드가 제한되는 경우 <strong>HTML 전체 코드 복사</strong>를 누른 뒤 PC의 <code>index.html</code> 파일에 붙여넣어 저장하세요.
+          </p>
+        </div>
+
+        <div class="export-section">
+          <h4 class="sub-heading" style="margin-bottom:4px;color:var(--text-primary);">
+            기록 백업 및 기기 간 연동 (.json)
+          </h4>
+          <p class="export-hint" style="margin-top:0;">
+            로컬 파일과 배포된 웹 앱 사이의 기록을 JSON 파일로 내보내거나 불러와 연동할 수 있습니다.
+          </p>
+          <div class="sync-row">
+            <button type="button" id="btn-export-json" class="btn-outline" style="height:36px;font-size:12px;">
+              기록 백업(.json) 내보내기
+            </button>
+            <label for="input-import-json" class="btn-outline" style="height:36px;font-size:12px;">
+              기록 파일(.json) 불러오기
+            </label>
+            <input type="file" id="input-import-json" accept=".json,application/json" class="file-input-hidden">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast-notice" class="toast-notice" role="status" aria-live="polite"></div>
+
+    
+  
+
+
+    <script id="embedded-data">window.__INITIAL_ANTI_TODO_DATA__ = {"records":{"2026-11-20":{"date":"2026-11-20","antiTodos":[{"id":"5d8909e4-f11b-4b39-bfa1-3c7be8cb3ab5","title":"인스타 릴스 30분 이상 보기","status":"failed","failureReason":"집중력 흐려짐으로 무의식적 실행","createdAt":1795080066562},{"id":"7d7d1327-43a8-4c02-b273-b6210acf3abf","title":"공부 중에 폰 보기","status":"kept","failureReason":"","createdAt":1795080066662},{"id":"a2c7883d-1138-4a3a-9e14-8ff49d0f1b3d","title":"수면 시간 쪼개기","status":"kept","failureReason":"","createdAt":1795080066762}],"coreTasks":[{"id":"ac62f78c-929f-4fd8-b46c-0e2e5ec79efd","title":"전공 서적 2단원 정독 및 요약","completed":true,"createdAt":1795080066562},{"id":"7ff6b2fc-523d-47ff-91ef-15847d0fe816","title":"모의고사 오답노트 정리","completed":true,"createdAt":1795080066662},{"id":"0c9f05d3-9f8d-4150-bd51-7ca7a33e1fa4","title":"영단어 50개 암기","completed":false,"createdAt":1795080066762}]},"2026-11-21":{"date":"2026-11-21","antiTodos":[{"id":"81a52ea7-bee7-47f0-9f3b-bc3027fef206","title":"인스타 릴스 30분 이상 보기","status":"kept","failureReason":"","createdAt":1795080076562},{"id":"32ff3984-6947-47eb-9b8e-3a378ab601ff","title":"공부 중에 폰 보기","status":"failed","failureReason":"어려운 문제 풀다 피곤해서 회피함","createdAt":1795080076662},{"id":"708b48ed-8da1-457f-b94a-dc3b4b735264","title":"수면 시간 쪼개기","status":"failed","failureReason":"밤늦게까지 영상 시청","createdAt":1795080076762}],"coreTasks":[{"id":"63e1354c-031d-49e9-aa37-6e8f50a68e42","title":"알고리즘 기출 3문제 풀이","completed":true,"createdAt":1795080076562},{"id":"8afb6f5d-a647-41ac-bd6c-c86a158bded2","title":"수업 필기 복습","completed":true,"createdAt":1795080076662},{"id":"62eb9d19-bd6c-4891-87c3-96a7756de12d","title":"주간 계획표 점검","completed":true,"createdAt":1795080076762}]},"2026-11-22":{"date":"2026-11-22","antiTodos":[{"id":"bd99916f-8585-42de-b37e-390a31ea94ad","title":"인스타 릴스 30분 이상 보기","status":"kept","failureReason":"","createdAt":1795080086562},{"id":"05752b77-250d-4c9e-9c99-f2440dfa12ba","title":"공부 중에 폰 보기","status":"kept","failureReason":"","createdAt":1795080086662},{"id":"fd7e5ae9-297e-4ff4-8623-63983881edb8","title":"수면 시간 쪼개기","status":"kept","failureReason":"","createdAt":1795080086762}],"coreTasks":[{"id":"b7fec4d6-9067-4946-8f41-5f245605270e","title":"독서실 3시간 순공 확보","completed":true,"createdAt":1795080086562},{"id":"b3f4b05c-b817-43fe-8436-1581d4829313","title":"기출 문항 1회분 시간 측정","completed":true,"createdAt":1795080086662},{"id":"dbd061f4-0b00-4cc8-8b07-31f0ba78215d","title":"내일 학습 분량 배분","completed":true,"createdAt":1795080086762}]},"2026-11-23":{"date":"2026-11-23","antiTodos":[{"id":"1452b6ce-1fd7-470f-b07e-57b8b071b943","title":"인스타 릴스 30분 이상 보기","status":"kept","failureReason":"","createdAt":1795080096562},{"id":"3cf03e5c-bc30-43f8-becc-befdabbe7511","title":"공부 중에 폰 보기","status":"failed","failureReason":"알림 확인 후 메신저 20분 사용","createdAt":1795080096662},{"id":"1c5f9923-6c95-4cd2-a5f1-3f4a75b8f138","title":"수면 시간 쪼개기","status":"kept","failureReason":"","createdAt":1795080096762},{"id":"e6c0dd14-2fab-4126-8daf-61fdee494fce","title":"밤 11시 이후 카페인 섭취","status":"kept","failureReason":"","createdAt":1795080096862}],"coreTasks":[{"id":"d7bc23c4-af58-4468-a6de-95d13f7a238a","title":"발표 자료 초안 완성","completed":true,"createdAt":1795080096562},{"id":"00e6378d-4e7c-4766-ae07-767589a39885","title":"핵심 개념 백지 복습","completed":false,"createdAt":1795080096662},{"id":"a69e46a7-5d7c-4361-a78a-9ceb1af63090","title":"참고 문헌 2편 요약","completed":true,"createdAt":1795080096762}]},"2026-11-24":{"date":"2026-11-24","antiTodos":[{"id":"77625ecc-ed23-4e4c-a80e-5c2d713a53dd","title":"인스타 릴스 30분 이상 보기","status":"failed","failureReason":"식사 직후 피곤함으로 쇼츠 시청","createdAt":1795080106562},{"id":"d83faf22-76c7-49d3-96df-45ec2e3eb2a8","title":"공부 중에 폰 보기","status":"kept","failureReason":"","createdAt":1795080106662},{"id":"285d42b0-c324-40f5-bafe-ccc7385af9e2","title":"수면 시간 쪼개기","status":"kept","failureReason":"","createdAt":1795080106762}],"coreTasks":[{"id":"da1dfde9-43b4-46ef-958e-537cf2851e85","title":"논문 핵심 파트 정리","completed":true,"createdAt":1795080106562},{"id":"56259647-20df-4160-9dbf-7978fef95192","title":"문제집 30페이지 풀이","completed":true,"createdAt":1795080106662},{"id":"840fe2d8-5295-40df-a579-cf727c9d8f78","title":"약점 유형 10문항 재풀이","completed":true,"createdAt":1795080106762}]},"2026-11-25":{"date":"2026-11-25","antiTodos":[{"id":"91fcf688-a8fa-4e11-a168-bdd5bba51b3c","title":"인스타 릴스 30분 이상 보기","status":"kept","failureReason":"","createdAt":1795080116562},{"id":"e4d40db2-b209-439a-ba51-9958294766f5","title":"공부 중에 폰 보기","status":"kept","failureReason":"","createdAt":1795080116662},{"id":"e5385f01-9ab7-425d-9074-ccc4adaf0fa9","title":"수면 시간 쪼개기","status":"kept","failureReason":"","createdAt":1795080116762},{"id":"ade6ff27-494c-458d-a050-6f3802f94e5c","title":"의미 없이 브라우저 탭 여러 개 열기","status":"kept","failureReason":"","createdAt":1795080116862}],"coreTasks":[{"id":"ba76ecaf-5577-43d6-9ced-4749c268b21d","title":"주간 핵심 요약본 작성","completed":true,"createdAt":1795080116562},{"id":"f28309f6-61aa-4e10-ae96-8def28898cc2","title":"심화 문제 5문항 완주","completed":true,"createdAt":1795080116662},{"id":"24dd7eae-7944-4744-80ed-233cdb623bae","title":"책상 정리 및 내일 준비","completed":true,"createdAt":1795080116762}]},"2026-11-26":{"date":"2026-11-26","antiTodos":[{"id":"aa382b16-382f-4d92-9677-d225d4d4f304","title":"인스타 릴스 30분 이상 보기","status":"pending","failureReason":"","createdAt":1795684863562},{"id":"a73330cf-9d24-409e-bfe7-1e01e65911cb","title":"공부 중에 폰 보기","status":"pending","failureReason":"","createdAt":1795684864562},{"id":"0b66fe25-c0b8-46a3-b68d-b859f4e36fa8","title":"수면 시간 쪼개기","status":"pending","failureReason":"","createdAt":1795684865562}],"coreTasks":[{"id":"6c0707d2-79b1-429e-a13f-e5501d9e1f0b","title":"핵심 전공 파트 2시간 집중 학습","completed":false,"createdAt":1795684864562},{"id":"98664a5e-6055-4a2f-b0c2-30b05564526c","title":"오답 노트 및 개념 백지 복습","completed":false,"createdAt":1795684865562}]}},"hasDemoSeed":true};</script>
+    <script id="app-script">
+      (function () {
+        'use strict';
+
+        var STORAGE_KEY = 'anti_todo_discipline_v1';
+        var MAX_CORE_TASKS = 3;
+
+        var QUICK_ANTI_TODO_SUGGESTIONS = [
+          '인스타 릴스 30분 이상 보기',
+          '공부 중에 폰 보기',
+          '수면 시간 쪼개기',
+          '유튜브 쇼츠 무의식 시청',
+          '목적 없이 메신저 창 열어두기',
+        ];
+
+        var QUICK_FAILURE_REASONS = [
+          '집중력 흐려짐',
+          '피곤함 / 컨디션 저하',
+          '어려운 과제 회피',
+          '알림 확인 후 습관적 사용',
+        ];
+
+        var REASON_KEYWORDS = [
+          '피곤',
+          '피로',
+          '수면',
+          '졸림',
+          '집중',
+          '흐려',
+          '스트레스',
+          '불안',
+          '지루',
+          '회피',
+          '알림',
+          '습관',
+          '무의식',
+          '폰',
+          '영상',
+          '식사',
+          '밤',
+        ];
+
+        var memoryFallback = null;
+
+        function escapeHtml(str) {
+          return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        }
+
+        function getLocalDateString(dateObj) {
+          var d = dateObj || new Date();
+          var y = d.getFullYear();
+          var m = String(d.getMonth() + 1).padStart(2, '0');
+          var day = String(d.getDate()).padStart(2, '0');
+          return y + '-' + m + '-' + day;
+        }
+
+        function shiftDateString(dateStr, offsetDays) {
+          var parts = dateStr.split('-').map(Number);
+          var d = new Date(parts[0], parts[1] - 1, parts[2]);
+          d.setDate(d.getDate() + offsetDays);
+          return getLocalDateString(d);
+        }
+
+        function formatKoreanDate(dateStr) {
+          var parts = dateStr.split('-').map(Number);
+          var d = new Date(parts[0], parts[1] - 1, parts[2]);
+          var weekdays = ['일', '월', '화', '수', '목', '금', '토'];
+          return (
+            parts[0] +
+            '. ' +
+            String(parts[1]).padStart(2, '0') +
+            '. ' +
+            String(parts[2]).padStart(2, '0') +
+            ' (' +
+            weekdays[d.getDay()] +
+            ')'
+          );
+        }
+
+        function getShortDateInfo(dateStr) {
+          var parts = dateStr.split('-').map(Number);
+          var d = new Date(parts[0], parts[1] - 1, parts[2]);
+          var weekdays = ['일', '월', '화', '수', '목', '금', '토'];
+          return {
+            shortLabel: parts[1] + '/' + parts[2],
+            weekdayLabel: weekdays[d.getDay()],
+          };
+        }
+
+        function createId() {
+          if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+            return window.crypto.randomUUID();
+          }
+          return (
+            Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8)
+          );
+        }
+
+        function createEmptyRecord(dateStr) {
+          return {
+            date: dateStr,
+            antiTodos: [],
+            coreTasks: [],
+          };
+        }
+
+        function buildInitialSeedData() {
+          var today = getLocalDateString();
+          var records = {};
+          var pastTemplates = [
+            {
+              offset: -6,
+              antiTodos: [
+                {
+                  title: '인스타 릴스 30분 이상 보기',
+                  status: 'failed',
+                  reason: '집중력 흐려짐으로 무의식적 실행',
+                },
+                { title: '공부 중에 폰 보기', status: 'kept' },
+                { title: '수면 시간 쪼개기', status: 'kept' },
+              ],
+              coreTasks: [
+                { title: '전공 서적 2단원 정독 및 요약', completed: true },
+                { title: '모의고사 오답노트 정리', completed: true },
+                { title: '영단어 50개 암기', completed: false },
+              ],
+            },
+            {
+              offset: -5,
+              antiTodos: [
+                { title: '인스타 릴스 30분 이상 보기', status: 'kept' },
+                {
+                  title: '공부 중에 폰 보기',
+                  status: 'failed',
+                  reason: '어려운 문제 풀다 피곤해서 회피함',
+                },
+                {
+                  title: '수면 시간 쪼개기',
+                  status: 'failed',
+                  reason: '밤늦게까지 영상 시청',
+                },
+              ],
+              coreTasks: [
+                { title: '알고리즘 기출 3문제 풀이', completed: true },
+                { title: '수업 필기 복습', completed: true },
+                { title: '주간 계획표 점검', completed: true },
+              ],
+            },
+            {
+              offset: -4,
+              antiTodos: [
+                { title: '인스타 릴스 30분 이상 보기', status: 'kept' },
+                { title: '공부 중에 폰 보기', status: 'kept' },
+                { title: '수면 시간 쪼개기', status: 'kept' },
+              ],
+              coreTasks: [
+                { title: '독서실 3시간 순공 확보', completed: true },
+                { title: '기출 문항 1회분 시간 측정', completed: true },
+                { title: '내일 학습 분량 배분', completed: true },
+              ],
+            },
+            {
+              offset: -3,
+              antiTodos: [
+                { title: '인스타 릴스 30분 이상 보기', status: 'kept' },
+                {
+                  title: '공부 중에 폰 보기',
+                  status: 'failed',
+                  reason: '알림 확인 후 메신저 20분 사용',
+                },
+                { title: '수면 시간 쪼개기', status: 'kept' },
+                { title: '밤 11시 이후 카페인 섭취', status: 'kept' },
+              ],
+              coreTasks: [
+                { title: '발표 자료 초안 완성', completed: true },
+                { title: '핵심 개념 백지 복습', completed: false },
+                { title: '참고 문헌 2편 요약', completed: true },
+              ],
+            },
+            {
+              offset: -2,
+              antiTodos: [
+                {
+                  title: '인스타 릴스 30분 이상 보기',
+                  status: 'failed',
+                  reason: '식사 직후 피곤함으로 쇼츠 시청',
+                },
+                { title: '공부 중에 폰 보기', status: 'kept' },
+                { title: '수면 시간 쪼개기', status: 'kept' },
+              ],
+              coreTasks: [
+                { title: '논문 핵심 파트 정리', completed: true },
+                { title: '문제집 30페이지 풀이', completed: true },
+                { title: '약점 유형 10문항 재풀이', completed: true },
+              ],
+            },
+            {
+              offset: -1,
+              antiTodos: [
+                { title: '인스타 릴스 30분 이상 보기', status: 'kept' },
+                { title: '공부 중에 폰 보기', status: 'kept' },
+                { title: '수면 시간 쪼개기', status: 'kept' },
+                { title: '의미 없이 브라우저 탭 여러 개 열기', status: 'kept' },
+              ],
+              coreTasks: [
+                { title: '주간 핵심 요약본 작성', completed: true },
+                { title: '심화 문제 5문항 완주', completed: true },
+                { title: '책상 정리 및 내일 준비', completed: true },
+              ],
+            },
+          ];
+
+          var baseTime = Date.now() - 86400000 * 7;
+          pastTemplates.forEach(function (tpl, idx) {
+            var dStr = shiftDateString(today, tpl.offset);
+            records[dStr] = {
+              date: dStr,
+              antiTodos: tpl.antiTodos.map(function (item, i) {
+                return {
+                  id: createId(),
+                  title: item.title,
+                  status: item.status,
+                  failureReason: item.reason || '',
+                  createdAt: baseTime + idx * 10000 + i * 100,
+                };
+              }),
+              coreTasks: tpl.coreTasks.map(function (task, i) {
+                return {
+                  id: createId(),
+                  title: task.title,
+                  completed: task.completed,
+                  createdAt: baseTime + idx * 10000 + i * 100,
+                };
+              }),
+            };
+          });
+
+          records[today] = {
+            date: today,
+            antiTodos: [
+              {
+                id: createId(),
+                title: '인스타 릴스 30분 이상 보기',
+                status: 'pending',
+                failureReason: '',
+                createdAt: Date.now() - 3000,
+              },
+              {
+                id: createId(),
+                title: '공부 중에 폰 보기',
+                status: 'pending',
+                failureReason: '',
+                createdAt: Date.now() - 2000,
+              },
+              {
+                id: createId(),
+                title: '수면 시간 쪼개기',
+                status: 'pending',
+                failureReason: '',
+                createdAt: Date.now() - 1000,
+              },
+            ],
+            coreTasks: [
+              {
+                id: createId(),
+                title: '핵심 전공 파트 2시간 집중 학습',
+                completed: false,
+                createdAt: Date.now() - 2000,
+              },
+              {
+                id: createId(),
+                title: '오답 노트 및 개념 백지 복습',
+                completed: false,
+                createdAt: Date.now() - 1000,
+              },
+            ],
+          };
+
+          return {
+            records: records,
+            hasDemoSeed: true,
+          };
+        }
+
+        function saveAppData(data) {
+          memoryFallback = data;
+          try {
+            window.localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+          } catch (e) {
+            // Ignore localStorage restrictions if any
+          }
+        }
+
+        function loadAppData() {
+          try {
+            var raw = window.localStorage.getItem(STORAGE_KEY);
+            if (!raw) {
+              var initial =
+                window.__INITIAL_ANTI_TODO_DATA__ &&
+                window.__INITIAL_ANTI_TODO_DATA__.records
+                  ? window.__INITIAL_ANTI_TODO_DATA__
+                  : buildInitialSeedData();
+              saveAppData(initial);
+              return initial;
+            }
+            var parsed = JSON.parse(raw);
+            if (!parsed || typeof parsed !== 'object' || !parsed.records) {
+              var fallbackSeed = buildInitialSeedData();
+              saveAppData(fallbackSeed);
+              return fallbackSeed;
+            }
+            memoryFallback = parsed;
+            return parsed;
+          } catch (e) {
+            if (memoryFallback) return memoryFallback;
+            if (
+              window.__INITIAL_ANTI_TODO_DATA__ &&
+              window.__INITIAL_ANTI_TODO_DATA__.records
+            ) {
+              return window.__INITIAL_ANTI_TODO_DATA__;
+            }
+            return buildInitialSeedData();
+          }
+        }
+
+        function computeDayMetric(dateStr, record) {
+          var info = getShortDateInfo(dateStr);
+          var antiTodos = record && record.antiTodos ? record.antiTodos : [];
+          var coreTasks = record && record.coreTasks ? record.coreTasks : [];
+          var keptCount = 0;
+          var failedCount = 0;
+          var pendingCount = 0;
+
+          antiTodos.forEach(function (item) {
+            if (item.status === 'kept') keptCount += 1;
+            else if (item.status === 'failed') failedCount += 1;
+            else pendingCount += 1;
+          });
+
+          var evaluatedCount = keptCount + failedCount;
+          var adherenceRate =
+            evaluatedCount > 0 ? Math.round((keptCount / evaluatedCount) * 100) : null;
+
+          var coreCompleted = coreTasks.filter(function (t) {
+            return t.completed;
+          }).length;
+
+          return {
+            date: dateStr,
+            shortLabel: info.shortLabel,
+            weekdayLabel: info.weekdayLabel,
+            totalAntiTodos: antiTodos.length,
+            keptCount: keptCount,
+            failedCount: failedCount,
+            pendingCount: pendingCount,
+            evaluatedCount: evaluatedCount,
+            adherenceRate: adherenceRate,
+            coreCompleted: coreCompleted,
+            coreTotal: coreTasks.length,
+          };
+        }
+
+        function computeWindowMetrics(records, endDateStr, days) {
+          var list = [];
+          for (var i = days - 1; i >= 0; i--) {
+            var dStr = shiftDateString(endDateStr, -i);
+            list.push(computeDayMetric(dStr, records[dStr]));
+          }
+          return list;
+        }
+
+        function mapReasonLabel(reason) {
+          for (var i = 0; i < REASON_KEYWORDS.length; i++) {
+            var kw = REASON_KEYWORDS[i];
+            if (reason.indexOf(kw) !== -1) {
+              if (kw === '흐려' || kw === '집중') return '집중력 저하';
+              if (kw === '피곤' || kw === '피로' || kw === '졸림')
+                return '피로감 및 컨디션 저하';
+              if (kw === '회피' || kw === '지루')
+                return '과제 난이도·지루함 회피';
+              if (kw === '알림' || kw === '폰') return '스마트폰 알림 유혹';
+              if (kw === '무의식' || kw === '습관') return '무의식적 습관';
+              if (kw === '밤' || kw === '수면') return '야간 시간대 통제 약화';
+              if (kw === '스트레스' || kw === '불안')
+                return '스트레스 및 심리적 압박';
+              return kw;
+            }
+          }
+          return null;
+        }
+
+        function analyzeWeaknesses(records, endDateStr, days) {
+          var behaviorFailMap = {};
+          var reasonPhraseMap = {};
+          var recentFailureLogs = [];
+          var totalKept = 0;
+          var totalFailed = 0;
+
+          for (var i = 0; i < days; i++) {
+            var dateStr = shiftDateString(endDateStr, -i);
+            var rec = records[dateStr];
+            if (!rec || !rec.antiTodos) continue;
+
+            rec.antiTodos.forEach(function (item) {
+              if (item.status === 'kept') {
+                totalKept += 1;
+              } else if (item.status === 'failed') {
+                totalFailed += 1;
+                var normalizedTitle = item.title.trim();
+                if (!behaviorFailMap[normalizedTitle]) {
+                  behaviorFailMap[normalizedTitle] = { failCount: 0 };
+                }
+                behaviorFailMap[normalizedTitle].failCount += 1;
+
+                var reason = (item.failureReason || '').trim();
+                if (reason) {
+                  var mapped = mapReasonLabel(reason);
+                  var key = mapped || reason;
+                  reasonPhraseMap[key] = (reasonPhraseMap[key] || 0) + 1;
+                }
+
+                recentFailureLogs.push({
+                  date: dateStr,
+                  title: normalizedTitle,
+                  reason: reason,
+                });
+              }
+            });
+          }
+
+          var totalEvaluated = totalKept + totalFailed;
+          var averageRate =
+            totalEvaluated > 0 ? Math.round((totalKept / totalEvaluated) * 100) : null;
+
+          var topWeakBehaviors = Object.keys(behaviorFailMap)
+            .map(function (title) {
+              return {
+                title: title,
+                failCount: behaviorFailMap[title].failCount,
+              };
+            })
+            .sort(function (a, b) {
+              return b.failCount - a.failCount;
+            })
+            .slice(0, 3);
+
+          var topReasons = Object.keys(reasonPhraseMap)
+            .map(function (reason) {
+              return { reason: reason, count: reasonPhraseMap[reason] };
+            })
+            .sort(function (a, b) {
+              return b.count - a.count;
+            })
+            .slice(0, 4);
+
+          var summaryText = '';
+          if (totalEvaluated === 0) {
+            summaryText =
+              '최근 ' +
+              days +
+              "일 동안 아직 마감 체크된 절제 기록이 없습니다. 하루를 마무리할 때 '지켰음' 또는 '참기 실패'를 기록하면 취약한 유혹 패턴이 분석됩니다.";
+          } else if (totalFailed === 0) {
+            summaryText =
+              '최근 ' +
+              days +
+              '일 동안 기록된 ' +
+              totalEvaluated +
+              '건의 절제 목표를 모두 지켜냈습니다. 현재의 통제 루틴을 흔들림 없이 유지하고 있습니다.';
+          } else {
+            var pw = topWeakBehaviors[0];
+            var pr = topReasons[0];
+            var p1 = pw
+              ? '최근 ' +
+                days +
+                '일간 총 ' +
+                totalEvaluated +
+                '건 중 ' +
+                totalKept +
+                '건을 지켰으며(평균 ' +
+                averageRate +
+                "%), 가장 자주 무너진 행동은 '" +
+                pw.title +
+                "'(" +
+                pw.failCount +
+                '회 실패)입니다.'
+              : '최근 ' +
+                days +
+                '일간 총 ' +
+                totalEvaluated +
+                '건 중 ' +
+                totalKept +
+                '건을 지켰습니다.';
+            var p2 = pr
+              ? " 실패 메모에서는 주로 '" +
+                pr.reason +
+                "'(" +
+                pr.count +
+                '회) 요인이 반복적으로 나타났습니다. 해당 상황이 오기 전에 물리적 차단(방해 금지 모드, 시야 밖 배치)을 먼저 설정하는 것이 효과적입니다.'
+              : ' 실패 당시의 상황을 한 줄로 남겨두면 반복되는 유혹 원인을 더 정확히 파악할 수 있습니다.';
+            summaryText = p1 + p2;
+          }
+
+          return {
+            totalEvaluated: totalEvaluated,
+            totalKept: totalKept,
+            totalFailed: totalFailed,
+            averageRate: averageRate,
+            topWeakBehaviors: topWeakBehaviors,
+            topReasons: topReasons,
+            recentFailureLogs: recentFailureLogs.slice(0, 5),
+            summaryText: summaryText,
+          };
+        }
+
+        function getPreviousAntiTodoTitles(records, currentDate) {
+          for (var i = 1; i <= 14; i++) {
+            var prevDate = shiftDateString(currentDate, -i);
+            var rec = records[prevDate];
+            if (rec && rec.antiTodos && rec.antiTodos.length > 0) {
+              return rec.antiTodos.map(function (item) {
+                return item.title;
+              });
+            }
+          }
+          return [];
+        }
+
+        // Application State
+        var state = {
+          data: loadAppData(),
+          selectedDate: getLocalDateString(),
+          windowDays: 7,
+          hoveredDate: null,
+          showPresets: false,
+          highlightPending: false,
+        };
+
+        var toastTimer = null;
+        var highlightTimer = null;
+
+        function getCurrentRecord() {
+          if (!state.data.records[state.selectedDate]) {
+            state.data.records[state.selectedDate] = createEmptyRecord(
+              state.selectedDate
+            );
+          }
+          return state.data.records[state.selectedDate];
+        }
+
+        function commitData() {
+          saveAppData(state.data);
+        }
+
+        function showToast(msg) {
+          var el = document.getElementById('toast-notice');
+          if (!el) return;
+          el.textContent = msg;
+          el.classList.add('is-visible');
+          if (toastTimer) clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () {
+            el.classList.remove('is-visible');
+          }, 2600);
+        }
+
+        function buildStandaloneHtmlDocument(includeUserData) {
+          var stylesEl = document.getElementById('app-styles');
+          var scriptEl = document.getElementById('app-script');
+          var stylesText = stylesEl ? stylesEl.textContent : '';
+          var scriptText = scriptEl ? scriptEl.textContent : '';
+
+          // Clone current DOM body shell cleanly without Vite-injected scripts or runtime rendered children
+          var bodyClone = document.body.cloneNode(true);
+          var injectedScripts = bodyClone.querySelectorAll('script');
+          injectedScripts.forEach(function (node) {
+            node.parentNode.removeChild(node);
+          });
+
+          // Clear dynamic containers so the downloaded HTML initializes cleanly from localStorage
+          var clearIds = [
+            'current-date-label',
+            'anti-todo-meta',
+            'presets-drawer',
+            'anti-todo-list-container',
+            'core-tasks-meta',
+            'core-task-form-area',
+            'core-tasks-list',
+            'dashboard-content',
+            'footer-status',
+          ];
+          clearIds.forEach(function (id) {
+            var target = bodyClone.querySelector('#' + id);
+            if (target) target.innerHTML = '';
+          });
+
+          var resetModalEl = bodyClone.querySelector('#reset-modal');
+          if (resetModalEl) resetModalEl.setAttribute('hidden', '');
+
+          var exportModalEl = bodyClone.querySelector('#export-modal');
+          if (exportModalEl) exportModalEl.setAttribute('hidden', '');
+
+          var presetsDrawerEl = bodyClone.querySelector('#presets-drawer');
+          if (presetsDrawerEl) presetsDrawerEl.setAttribute('hidden', '');
+
+          var directLinkEl = bodyClone.querySelector('#direct-html-link');
+          if (directLinkEl) directLinkEl.setAttribute('href', '#');
+
+          var toast = bodyClone.querySelector('#toast-notice');
+          if (toast) {
+            toast.className = 'toast-notice';
+            toast.textContent = '';
+          }
+
+          var embeddedScript = '';
+          if (includeUserData) {
+            var safeJson = JSON.stringify(state.data).replace(/<\//g, '<\\/');
+            embeddedScript =
+              '\n    <script id="embedded-data">window.__INITIAL_ANTI_TODO_DATA__ = ' +
+              safeJson +
+              ';<\/script>';
+          }
+
+          return [
+            '<!doctype html>',
+            '<html lang="ko">',
+            '  <head>',
+            '    <meta charset="UTF-8" />',
+            '    <meta name="viewport" content="width=device-width, initial-scale=1.0" />',
+            '    <title>절제 노트 · Anti-To-Do</title>',
+            '    <meta name="description" content="오늘 하지 말아야 할 행동을 통제하고 핵심 3가지 과제에 집중하는 미니멀 자기관리 웹 앱" />',
+            '    <meta property="og:title" content="절제 노트 · Anti-To-Do" />',
+            '    <meta property="og:description" content="오늘 하지 말아야 할 행동을 통제하고 핵심 3가지 과제에 집중하는 미니멀 자기관리 웹 앱" />',
+            '    <meta property="og:type" content="website" />',
+            '    <link rel="preconnect" href="https://fonts.googleapis.com" />',
+            '    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />',
+            '    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />',
+            '    <style id="app-styles">' + stylesText + '</style>',
+            '  </head>',
+            '  <body>' +
+              bodyClone.innerHTML +
+              embeddedScript +
+              '\n    <script id="app-script">' +
+              scriptText +
+              '<\/script>\n  </body>',
+            '</html>',
+          ].join('\n');
+        }
+
+        var activeDownloadBlobUrl = null;
+
+        function refreshDownloadLinkHref() {
+          var includeChk = document.getElementById('chk-include-data');
+          var includeData = includeChk ? includeChk.checked : true;
+          var directLink = document.getElementById('direct-html-link');
+          if (!directLink) return;
+          var htmlContent = buildStandaloneHtmlDocument(includeData);
+          if (activeDownloadBlobUrl) {
+            URL.revokeObjectURL(activeDownloadBlobUrl);
+          }
+          var blob = new Blob([htmlContent], {
+            type: 'text/html;charset=utf-8',
+          });
+          activeDownloadBlobUrl = URL.createObjectURL(blob);
+          directLink.setAttribute('href', activeDownloadBlobUrl);
+          directLink.setAttribute('download', 'index.html');
+        }
+
+        function openExportModalAndDownload() {
+          refreshDownloadLinkHref();
+          var exportModal = document.getElementById('export-modal');
+          if (exportModal) {
+            exportModal.hidden = false;
+          }
+          var directLink = document.getElementById('direct-html-link');
+          if (directLink) {
+            directLink.click();
+          }
+        }
+
+        function renderHeaderDateBar() {
+          var todayStr = getLocalDateString();
+          var dateLabel = document.getElementById('current-date-label');
+          var nextBtn = document.getElementById('btn-next-day');
+          var goTodayBtn = document.getElementById('btn-go-today');
+
+          if (dateLabel) {
+            dateLabel.textContent = formatKoreanDate(state.selectedDate);
+          }
+          if (nextBtn) {
+            nextBtn.disabled = state.selectedDate >= todayStr;
+          }
+          if (goTodayBtn) {
+            goTodayBtn.hidden = state.selectedDate === todayStr;
+          }
+        }
+
+        function renderAntiTodoSection() {
+          var rec = getCurrentRecord();
+          var items = rec.antiTodos;
+          var keptCount = 0;
+          var failedCount = 0;
+          var pendingCount = 0;
+
+          items.forEach(function (i) {
+            if (i.status === 'kept') keptCount += 1;
+            else if (i.status === 'failed') failedCount += 1;
+            else pendingCount += 1;
+          });
+
+          var metaEl = document.getElementById('anti-todo-meta');
+          if (metaEl) {
+            var metaParts = [
+              '<span>전체 ' + items.length + '</span>',
+              '<span aria-hidden="true">·</span>',
+              '<span class="meta-navy">지킴 ' + keptCount + '</span>',
+              '<span aria-hidden="true">·</span>',
+              '<span class="' +
+                (failedCount > 0 ? 'meta-crimson' : '') +
+                '">실패 ' +
+                failedCount +
+                '</span>',
+            ];
+            if (pendingCount > 0) {
+              metaParts.push('<span aria-hidden="true">·</span>');
+              metaParts.push('<span>미점검 ' + pendingCount + '</span>');
+            }
+            metaEl.innerHTML = metaParts.join('');
+          }
+
+          var existingSet = {};
+          items.forEach(function (i) {
+            existingSet[i.title.trim()] = true;
+          });
+
+          var prevTitles = getPreviousAntiTodoTitles(
+            state.data.records,
+            state.selectedDate
+          ).filter(function (t) {
+            return !existingSet[t.trim()];
+          });
+
+          var copyPrevBtn = document.getElementById('btn-copy-prev');
+          if (copyPrevBtn) {
+            if (prevTitles.length > 0) {
+              copyPrevBtn.hidden = false;
+              copyPrevBtn.innerHTML =
+                '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>' +
+                '<span>이전 기록 항목 불러오기 (' +
+                prevTitles.length +
+                ')</span>';
+            } else {
+              copyPrevBtn.hidden = true;
+            }
+          }
+
+          var drawer = document.getElementById('presets-drawer');
+          var chevron = document.getElementById('presets-chevron');
+          if (drawer) {
+            drawer.hidden = !state.showPresets;
+            if (chevron) {
+              chevron.innerHTML = state.showPresets
+                ? '<path d="m18 15-6-6-6 6"/>'
+                : '<path d="m6 9 6 6 6-6"/>';
+            }
+            if (state.showPresets) {
+              var availSuggestions = QUICK_ANTI_TODO_SUGGESTIONS.filter(
+                function (s) {
+                  return !existingSet[s.trim()];
+                }
+              );
+              if (availSuggestions.length > 0) {
+                drawer.innerHTML = availSuggestions
+                  .map(function (s) {
+                    return (
+                      '<button type="button" class="preset-btn" data-add-preset="' +
+                      escapeHtml(s) +
+                      '">+ ' +
+                      escapeHtml(s) +
+                      '</button>'
+                    );
+                  })
+                  .join('');
+              } else {
+                drawer.innerHTML =
+                  '<p style="margin:0;font-size:12px;color:#9ca3af;">추천 항목이 모두 오늘 목록에 추가되어 있습니다.</p>';
+              }
+            }
+          }
+
+          var container = document.getElementById('anti-todo-list-container');
+          if (!container) return;
+
+          if (items.length === 0) {
+            container.innerHTML =
+              '<div class="empty-box">' +
+              '<p class="empty-title">등록된 절제 항목이 없습니다.</p>' +
+              '<p class="empty-sub">오늘 경계해야 할 습관이나 유혹을 위 입력창에 적어 통제를 시작하세요.</p>' +
+              '</div>';
+            return;
+          }
+
+          var html = ['<ul class="item-list">'];
+          items.forEach(function (item, idx) {
+            var isKept = item.status === 'kept';
+            var isFailed = item.status === 'failed';
+            var isPending = item.status === 'pending';
+            var rowClass =
+              'item-row' +
+              (state.highlightPending && isPending ? ' highlight-pending' : '');
+
+            var statusLine = '';
+            if (isKept) {
+              statusLine =
+                '<span class="meta-navy">지켰음 · 오늘 통제 성공</span>';
+            } else if (isFailed) {
+              statusLine =
+                '<span class="meta-crimson">참기 실패 · 아래에 원인 메모를 남기세요</span>';
+            } else {
+              statusLine =
+                '<span>점검 대기 중' +
+                (state.highlightPending ? ' · 오늘 결과를 선택해 주세요' : '') +
+                '</span>';
+            }
+
+            html.push('<li class="' + rowClass + '" data-item-id="' + escapeHtml(item.id) + '">');
+            html.push('<div class="item-main">');
+            html.push('<div class="item-info">');
+            html.push(
+              '<span class="item-index tabular">' +
+                String(idx + 1).padStart(2, '0') +
+                '</span>'
+            );
+            html.push('<div style="min-width:0;flex:1;">');
+            html.push(
+              '<p class="item-title ' +
+                (isKept ? 'is-kept' : isFailed ? 'is-failed' : '') +
+                '">' +
+                escapeHtml(item.title) +
+                '</p>'
+            );
+            html.push('<p class="item-status-text">' + statusLine + '</p>');
+            html.push('</div>');
+            html.push('</div>');
+
+            html.push('<div class="item-actions">');
+            html.push(
+              '<button type="button" class="status-btn ' +
+                (isKept ? 'active-kept' : '') +
+                '" data-action="keep" data-id="' +
+                escapeHtml(item.id) +
+                '" aria-pressed="' +
+                isKept +
+                '">' +
+                '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>' +
+                '<span>지켰음</span>' +
+                '</button>'
+            );
+            html.push(
+              '<button type="button" class="status-btn fail-btn ' +
+                (isFailed ? 'active-failed' : '') +
+                '" data-action="fail" data-id="' +
+                escapeHtml(item.id) +
+                '" aria-pressed="' +
+                isFailed +
+                '">' +
+                '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>' +
+                '<span>참기 실패</span>' +
+                '</button>'
+            );
+            html.push(
+              '<button type="button" class="icon-delete-btn" data-action="delete-anti" data-id="' +
+                escapeHtml(item.id) +
+                '" aria-label="' +
+                escapeHtml(item.title) +
+                ' 삭제">' +
+                '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>' +
+                '</button>'
+            );
+            html.push('</div>');
+            html.push('</div>');
+
+            if (isFailed) {
+              html.push('<div class="reason-box">');
+              html.push('<div class="reason-inner">');
+              html.push(
+                '<label for="reason-' +
+                  escapeHtml(item.id) +
+                  '" class="reason-label">한 줄 피드백 (실패 원인 기록)</label>'
+              );
+              html.push(
+                '<input id="reason-' +
+                  escapeHtml(item.id) +
+                  '" type="text" maxlength="100" class="reason-input" data-reason-input="' +
+                  escapeHtml(item.id) +
+                  '" value="' +
+                  escapeHtml(item.failureReason || '') +
+                  '" placeholder="왜 참지 못했나요? (예: 집중력 흐려짐, 피곤함, 알림 확인)" />'
+              );
+              html.push('<div class="reason-presets">');
+              QUICK_FAILURE_REASONS.forEach(function (preset) {
+                var activePreset = item.failureReason === preset;
+                html.push(
+                  '<button type="button" class="reason-preset-btn ' +
+                    (activePreset ? 'is-active' : '') +
+                    '" data-reason-preset="' +
+                    escapeHtml(preset) +
+                    '" data-id="' +
+                    escapeHtml(item.id) +
+                    '">' +
+                    escapeHtml(preset) +
+                    '</button>'
+                );
+              });
+              html.push('</div>');
+              html.push('</div>');
+              html.push('</div>');
+            }
+
+            html.push('</li>');
+          });
+          html.push('</ul>');
+          container.innerHTML = html.join('');
+        }
+
+        function renderCoreTasksSection() {
+          var rec = getCurrentRecord();
+          var tasks = rec.coreTasks;
+          var completedCount = tasks.filter(function (t) {
+            return t.completed;
+          }).length;
+          var isFull = tasks.length >= MAX_CORE_TASKS;
+
+          var metaEl = document.getElementById('core-tasks-meta');
+          if (metaEl) {
+            metaEl.innerHTML =
+              '<span>등록 ' +
+              tasks.length +
+              ' / ' +
+              MAX_CORE_TASKS +
+              '</span>' +
+              '<span aria-hidden="true">·</span>' +
+              '<span class="meta-navy">완료 ' +
+              completedCount +
+              ' / ' +
+              tasks.length +
+              '</span>';
+          }
+
+          var formArea = document.getElementById('core-task-form-area');
+          if (formArea) {
+            if (!isFull) {
+              var existingCoreInput = document.getElementById('core-task-input');
+              var prevVal = existingCoreInput ? existingCoreInput.value : '';
+              formArea.innerHTML =
+                '<form id="core-task-form">' +
+                '<div class="input-row">' +
+                '<label for="core-task-input" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">오늘의 핵심 할 일 입력</label>' +
+                '<input id="core-task-input" type="text" maxlength="80" class="text-input" value="' +
+                escapeHtml(prevVal) +
+                '" placeholder="오늘 반드시 끝낼 핵심 과제 (' +
+                (tasks.length + 1) +
+                '/3)" />' +
+                '<button type="submit" id="core-task-submit" class="btn-submit btn-submit-dark" ' +
+                (prevVal.trim() ? '' : 'disabled') +
+                '>' +
+                '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>' +
+                '<span>핵심 할 일 추가</span>' +
+                '</button>' +
+                '</div>' +
+                '</form>';
+            } else {
+              formArea.innerHTML =
+                '<div class="limit-banner">' +
+                '<p>오늘의 핵심 할 일 3개가 모두 채워졌습니다. 기존 항목을 비운 뒤 새 항목을 추가할 수 있습니다.</p>' +
+                '<span class="tabular meta-navy" style="font-size:12px;white-space:nowrap;">3 / 3 제한됨</span>' +
+                '</div>';
+            }
+          }
+
+          var listEl = document.getElementById('core-tasks-list');
+          if (!listEl) return;
+
+          var rows = [];
+          for (var i = 0; i < MAX_CORE_TASKS; i++) {
+            var task = tasks[i];
+            var slotLabel = String(i + 1).padStart(2, '0');
+            if (!task) {
+              rows.push(
+                '<li class="core-row">' +
+                  '<div class="core-left">' +
+                  '<span class="item-index tabular">' +
+                  slotLabel +
+                  '</span>' +
+                  '<span class="empty-slot-text">비어 있는 핵심 슬롯</span>' +
+                  '</div>' +
+                  '</li>'
+              );
+            } else {
+              rows.push(
+                '<li class="core-row">' +
+                  '<div class="core-left">' +
+                  '<span class="item-index tabular">' +
+                  slotLabel +
+                  '</span>' +
+                  '<button type="button" class="core-checkbox ' +
+                  (task.completed ? 'checked' : '') +
+                  '" data-action="toggle-core" data-id="' +
+                  escapeHtml(task.id) +
+                  '" aria-pressed="' +
+                  task.completed +
+                  '" aria-label="' +
+                  escapeHtml(task.title) +
+                  (task.completed ? ' 완료 취소' : ' 완료 표시') +
+                  '">' +
+                  (task.completed
+                    ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>'
+                    : '') +
+                  '</button>' +
+                  '<button type="button" class="core-title-btn ' +
+                  (task.completed ? 'checked' : '') +
+                  '" data-action="toggle-core" data-id="' +
+                  escapeHtml(task.id) +
+                  '">' +
+                  escapeHtml(task.title) +
+                  '</button>' +
+                  '</div>' +
+                  '<button type="button" class="icon-delete-btn" data-action="delete-core" data-id="' +
+                  escapeHtml(task.id) +
+                  '" aria-label="' +
+                  escapeHtml(task.title) +
+                  ' 삭제">' +
+                  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>' +
+                  '</button>' +
+                  '</li>'
+              );
+            }
+          }
+          listEl.innerHTML = rows.join('');
+        }
+
+        function renderDashboardSection() {
+          var btn7 = document.getElementById('btn-win-7');
+          var btn14 = document.getElementById('btn-win-14');
+          if (btn7) btn7.classList.toggle('is-active', state.windowDays === 7);
+          if (btn14) btn14.classList.toggle('is-active', state.windowDays === 14);
+
+          var metrics = computeWindowMetrics(
+            state.data.records,
+            state.selectedDate,
+            state.windowDays
+          );
+          var analysis = analyzeWeaknesses(
+            state.data.records,
+            state.selectedDate,
+            state.windowDays
+          );
+          var selectedDayMetric = computeDayMetric(
+            state.selectedDate,
+            state.data.records[state.selectedDate]
+          );
+
+          var inspectedDate = state.hoveredDate || state.selectedDate;
+          var inspectedMetric =
+            metrics.find(function (m) {
+              return m.date === inspectedDate;
+            }) || selectedDayMetric;
+
+          var chartHeight = 160;
+          var topPad = 18;
+          var bottomPad = 24;
+          var usableHeight = chartHeight - topPad - bottomPad;
+          var svgWidth = state.windowDays * 46;
+
+          var svgParts = [
+            '<svg viewBox="0 0 ' +
+              svgWidth +
+              ' ' +
+              chartHeight +
+              '" class="chart-svg" role="img" aria-label="최근 ' +
+              state.windowDays +
+              '일간 일자별 절제 달성률 그래프">',
+          ];
+
+          [100, 50, 0].forEach(function (pct) {
+            var y = topPad + usableHeight * (1 - pct / 100);
+            svgParts.push(
+              '<line x1="0" x2="' +
+                svgWidth +
+                '" y1="' +
+                y +
+                '" y2="' +
+                y +
+                '" stroke="' +
+                (pct === 0 ? '#D1D5DB' : '#E5E7EB') +
+                '" ' +
+                (pct === 0 ? '' : 'stroke-dasharray="3 3"') +
+                ' stroke-width="1" />'
+            );
+          });
+
+          metrics.forEach(function (day, index) {
+            var slotW = 46;
+            var barW = state.windowDays === 7 ? 24 : 18;
+            var cx = index * slotW + slotW / 2;
+            var x = cx - barW / 2;
+            var isSelected = day.date === state.selectedDate;
+            var isHovered = day.date === state.hoveredDate;
+            var hasData = day.adherenceRate !== null;
+            var rate = hasData ? day.adherenceRate : 0;
+            var barH = hasData ? Math.max(4, (rate / 100) * usableHeight) : 4;
+            var y = topPad + usableHeight - barH;
+
+            var barFill = !hasData
+              ? '#E5E7EB'
+              : isSelected || isHovered
+                ? '#142B47'
+                : rate === 100
+                  ? '#1E3A5F'
+                  : rate >= 60
+                    ? '#475569'
+                    : '#991B1B';
+
+            var opacity =
+              isSelected || isHovered || !state.hoveredDate ? '1' : '0.72';
+
+            svgParts.push(
+              '<g data-bar-date="' +
+                escapeHtml(day.date) +
+                '" style="cursor:pointer;">'
+            );
+            svgParts.push(
+              '<rect x="' +
+                index * slotW +
+                '" y="0" width="' +
+                slotW +
+                '" height="' +
+                chartHeight +
+                '" fill="transparent" />'
+            );
+            svgParts.push(
+              '<rect x="' +
+                x +
+                '" y="' +
+                y +
+                '" width="' +
+                barW +
+                '" height="' +
+                barH +
+                '" rx="3" fill="' +
+                barFill +
+                '" opacity="' +
+                opacity +
+                '" />'
+            );
+
+            if (hasData && (state.windowDays === 7 || isHovered || isSelected)) {
+              svgParts.push(
+                '<text x="' +
+                  cx +
+                  '" y="' +
+                  (y - 5) +
+                  '" text-anchor="middle" font-size="10" font-weight="600" fill="#374151" class="tabular">' +
+                  rate +
+                  '%</text>'
+              );
+            }
+
+            var dateTick =
+              state.windowDays === 7
+                ? day.shortLabel
+                : index % 2 === 0
+                  ? day.shortLabel
+                  : '';
+
+            svgParts.push(
+              '<text x="' +
+                cx +
+                '" y="' +
+                (chartHeight - 6) +
+                '" text-anchor="middle" font-size="10" font-weight="' +
+                (isSelected ? '700' : '400') +
+                '" fill="' +
+                (isSelected ? '#142B47' : '#6B7280') +
+                '" class="tabular">' +
+                escapeHtml(dateTick) +
+                '</text>'
+            );
+            svgParts.push('</g>');
+          });
+
+          svgParts.push('</svg>');
+
+          var inspectHtml =
+            '<span id="chart-inspect-text" class="chart-inspect tabular">' +
+            escapeHtml(formatKoreanDate(inspectedMetric.date)) +
+            ' · ' +
+            (inspectedMetric.adherenceRate !== null
+              ? '<strong style="color:#111827;">' +
+                inspectedMetric.adherenceRate +
+                '% (' +
+                inspectedMetric.keptCount +
+                '/' +
+                inspectedMetric.evaluatedCount +
+                ')</strong>'
+              : '마감 기록 없음') +
+            '</span>';
+
+          var weakHtml = '';
+          if (
+            analysis.topWeakBehaviors.length > 0 ||
+            analysis.topReasons.length > 0
+          ) {
+            weakHtml += '<div class="analysis-cols">';
+            if (analysis.topWeakBehaviors.length > 0) {
+              weakHtml +=
+                '<div><h4 class="sub-heading">자주 무너진 행동</h4><ul class="stat-list">';
+              analysis.topWeakBehaviors.forEach(function (item) {
+                weakHtml +=
+                  '<li class="stat-item"><span class="stat-name">' +
+                  escapeHtml(item.title) +
+                  '</span><span class="stat-count-red tabular">' +
+                  item.failCount +
+                  '회 실패</span></li>';
+              });
+              weakHtml += '</ul></div>';
+            }
+            if (analysis.topReasons.length > 0) {
+              weakHtml +=
+                '<div><h4 class="sub-heading">주요 실패 원인</h4><ul class="stat-list">';
+              analysis.topReasons.forEach(function (item) {
+                weakHtml +=
+                  '<li class="stat-item"><span class="stat-name">' +
+                  escapeHtml(item.reason) +
+                  '</span><span class="stat-count-gray tabular">' +
+                  item.count +
+                  '회</span></li>';
+              });
+              weakHtml += '</ul></div>';
+            }
+            weakHtml += '</div>';
+          }
+
+          var logsHtml = '';
+          if (analysis.recentFailureLogs.length > 0) {
+            logsHtml +=
+              '<div class="recent-logs"><h4 class="sub-heading">최근 실패 한 줄 메모</h4><ul class="log-list">';
+            analysis.recentFailureLogs.forEach(function (log) {
+              logsHtml +=
+                '<li class="log-item">' +
+                '<span class="tabular" style="color:#9ca3af;flex-shrink:0;">' +
+                escapeHtml(log.date.slice(5).replace('-', '/')) +
+                '</span>' +
+                '<span style="font-weight:500;color:#1f2937;flex-shrink:0;">' +
+                escapeHtml(log.title) +
+                '</span>' +
+                '<span style="color:#6b7280;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' +
+                escapeHtml(log.reason ? '— ' + log.reason : '— 메모 없음') +
+                '</span>' +
+                '</li>';
+            });
+            logsHtml += '</ul></div>';
+          }
+
+          var dashEl = document.getElementById('dashboard-content');
+          if (!dashEl) return;
+
+          dashEl.innerHTML =
+            '<div class="kpi-grid">' +
+            '<div class="kpi-cell">' +
+            '<p class="kpi-label">선택일 달성률</p>' +
+            '<p class="kpi-value tabular">' +
+            (selectedDayMetric.adherenceRate !== null
+              ? selectedDayMetric.adherenceRate + '%'
+              : '—') +
+            '</p>' +
+            '<p class="kpi-sub tabular">' +
+            (selectedDayMetric.evaluatedCount > 0
+              ? selectedDayMetric.keptCount +
+                '/' +
+                selectedDayMetric.evaluatedCount +
+                ' 지킴'
+              : '대기 ' + selectedDayMetric.pendingCount + '건') +
+            '</p>' +
+            '</div>' +
+            '<div class="kpi-cell">' +
+            '<p class="kpi-label">최근 ' +
+            state.windowDays +
+            '일 평균</p>' +
+            '<p class="kpi-value navy tabular">' +
+            (analysis.averageRate !== null ? analysis.averageRate + '%' : '—') +
+            '</p>' +
+            '<p class="kpi-sub tabular">총 ' +
+            analysis.totalKept +
+            '/' +
+            analysis.totalEvaluated +
+            ' 지킴</p>' +
+            '</div>' +
+            '<div class="kpi-cell">' +
+            '<p class="kpi-label">누적 실패 횟수</p>' +
+            '<p class="kpi-value tabular ' +
+            (analysis.totalFailed > 0 ? 'crimson' : '') +
+            '">' +
+            analysis.totalFailed +
+            '회</p>' +
+            '<p class="kpi-sub tabular">최근 ' +
+            state.windowDays +
+            '일 기준</p>' +
+            '</div>' +
+            '</div>' +
+            '<div class="chart-block">' +
+            '<div class="chart-header">' +
+            '<span class="chart-title">일자별 절제 달성률 (%)</span>' +
+            inspectHtml +
+            '</div>' +
+            '<div class="chart-scroll">' +
+            svgParts.join('') +
+            '</div>' +
+            '<p class="chart-hint">막대를 클릭하면 해당 날짜의 절제 목록과 피드백을 바로 확인하거나 수정할 수 있습니다.</p>' +
+            '</div>' +
+            '<div class="analysis-block">' +
+            '<div>' +
+            '<h3 class="analysis-heading">유혹 취약 패턴 요약</h3>' +
+            '<p class="analysis-summary">' +
+            escapeHtml(analysis.summaryText) +
+            '</p>' +
+            '</div>' +
+            weakHtml +
+            logsHtml +
+            '</div>';
+        }
+
+        function renderFooter() {
+          var footerStatus = document.getElementById('footer-status');
+          if (footerStatus) {
+            footerStatus.textContent =
+              '절제 노트 · LocalStorage 기반 개인 기록 공간' +
+              (state.data.hasDemoSeed ? ' · 초기 참고용 샘플 기록 포함' : '');
+          }
+        }
+
+        function renderAll() {
+          renderHeaderDateBar();
+          renderAntiTodoSection();
+          renderCoreTasksSection();
+          renderDashboardSection();
+          renderFooter();
+        }
+
+        // Event Wiring
+        function bindEvents() {
+          var antiInput = document.getElementById('anti-todo-input');
+          var antiSubmit = document.getElementById('anti-todo-submit');
+          var antiForm = document.getElementById('anti-todo-form');
+
+          if (antiInput && antiSubmit) {
+            antiInput.addEventListener('input', function () {
+              antiSubmit.disabled = !antiInput.value.trim();
+            });
+          }
+
+          if (antiForm && antiInput) {
+            antiForm.addEventListener('submit', function (e) {
+              e.preventDefault();
+              var val = antiInput.value.trim();
+              if (!val) return;
+              var rec = getCurrentRecord();
+              rec.antiTodos.push({
+                id: createId(),
+                title: val,
+                status: 'pending',
+                failureReason: '',
+                createdAt: Date.now(),
+              });
+              antiInput.value = '';
+              if (antiSubmit) antiSubmit.disabled = true;
+              commitData();
+              renderAntiTodoSection();
+              renderDashboardSection();
+            });
+          }
+
+          var togglePresetsBtn = document.getElementById('btn-toggle-presets');
+          if (togglePresetsBtn) {
+            togglePresetsBtn.addEventListener('click', function () {
+              state.showPresets = !state.showPresets;
+              renderAntiTodoSection();
+            });
+          }
+
+          var copyPrevBtn = document.getElementById('btn-copy-prev');
+          if (copyPrevBtn) {
+            copyPrevBtn.addEventListener('click', function () {
+              var rec = getCurrentRecord();
+              var existingSet = {};
+              rec.antiTodos.forEach(function (i) {
+                existingSet[i.title.trim()] = true;
+              });
+              var prevTitles = getPreviousAntiTodoTitles(
+                state.data.records,
+                state.selectedDate
+              );
+              prevTitles.forEach(function (t, idx) {
+                if (!existingSet[t.trim()]) {
+                  rec.antiTodos.push({
+                    id: createId(),
+                    title: t,
+                    status: 'pending',
+                    failureReason: '',
+                    createdAt: Date.now() + idx,
+                  });
+                }
+              });
+              commitData();
+              renderAntiTodoSection();
+              renderDashboardSection();
+            });
+          }
+
+          var presetsDrawer = document.getElementById('presets-drawer');
+          if (presetsDrawer) {
+            presetsDrawer.addEventListener('click', function (e) {
+              var btn = e.target.closest('[data-add-preset]');
+              if (!btn) return;
+              var title = btn.getAttribute('data-add-preset');
+              if (!title) return;
+              var rec = getCurrentRecord();
+              rec.antiTodos.push({
+                id: createId(),
+                title: title,
+                status: 'pending',
+                failureReason: '',
+                createdAt: Date.now(),
+              });
+              commitData();
+              renderAntiTodoSection();
+              renderDashboardSection();
+            });
+          }
+
+          var antiContainer = document.getElementById('anti-todo-list-container');
+          if (antiContainer) {
+            antiContainer.addEventListener('click', function (e) {
+              var btn = e.target.closest('button');
+              if (!btn) return;
+
+              var presetReason = btn.getAttribute('data-reason-preset');
+              if (presetReason) {
+                var rId = btn.getAttribute('data-id');
+                var rec = getCurrentRecord();
+                rec.antiTodos.forEach(function (item) {
+                  if (item.id === rId) item.failureReason = presetReason;
+                });
+                commitData();
+                renderAntiTodoSection();
+                renderDashboardSection();
+                return;
+              }
+
+              var action = btn.getAttribute('data-action');
+              var id = btn.getAttribute('data-id');
+              if (!action || !id) return;
+
+              var currentRec = getCurrentRecord();
+              if (action === 'keep' || action === 'fail') {
+                var targetStatus = action === 'keep' ? 'kept' : 'failed';
+                currentRec.antiTodos.forEach(function (item) {
+                  if (item.id === id) {
+                    item.status =
+                      item.status === targetStatus ? 'pending' : targetStatus;
+                    if (item.status !== 'failed') item.failureReason = '';
+                  }
+                });
+                commitData();
+                renderAntiTodoSection();
+                renderDashboardSection();
+                if (targetStatus === 'failed') {
+                  var reasonEl = document.getElementById('reason-' + id);
+                  if (reasonEl) reasonEl.focus();
+                }
+              } else if (action === 'delete-anti') {
+                currentRec.antiTodos = currentRec.antiTodos.filter(function (item) {
+                  return item.id !== id;
+                });
+                commitData();
+                renderAntiTodoSection();
+                renderDashboardSection();
+              }
+            });
+
+            antiContainer.addEventListener('input', function (e) {
+              var inputEl = e.target.closest('[data-reason-input]');
+              if (!inputEl) return;
+              var id = inputEl.getAttribute('data-reason-input');
+              var val = inputEl.value;
+              var rec = getCurrentRecord();
+              rec.antiTodos.forEach(function (item) {
+                if (item.id === id) item.failureReason = val;
+              });
+              commitData();
+              // Update preset button active states & dashboard without destroying active input focus
+              var box = inputEl.parentElement;
+              if (box) {
+                var presetBtns = box.querySelectorAll('[data-reason-preset]');
+                presetBtns.forEach(function (pBtn) {
+                  var isMatch =
+                    pBtn.getAttribute('data-reason-preset') === val;
+                  pBtn.classList.toggle('is-active', isMatch);
+                });
+              }
+              renderDashboardSection();
+            });
+          }
+
+          // Core Tasks delegation
+          var coreFormArea = document.getElementById('core-task-form-area');
+          if (coreFormArea) {
+            coreFormArea.addEventListener('input', function (e) {
+              if (e.target && e.target.id === 'core-task-input') {
+                var submitBtn = document.getElementById('core-task-submit');
+                if (submitBtn) submitBtn.disabled = !e.target.value.trim();
+              }
+            });
+
+            coreFormArea.addEventListener('submit', function (e) {
+              e.preventDefault();
+              var coreInput = document.getElementById('core-task-input');
+              if (!coreInput) return;
+              var val = coreInput.value.trim();
+              if (!val) return;
+              var rec = getCurrentRecord();
+              if (rec.coreTasks.length >= MAX_CORE_TASKS) return;
+              rec.coreTasks.push({
+                id: createId(),
+                title: val,
+                completed: false,
+                createdAt: Date.now(),
+              });
+              coreInput.value = '';
+              commitData();
+              renderCoreTasksSection();
+            });
+          }
+
+          var coreList = document.getElementById('core-tasks-list');
+          if (coreList) {
+            coreList.addEventListener('click', function (e) {
+              var btn = e.target.closest('button');
+              if (!btn) return;
+              var action = btn.getAttribute('data-action');
+              var id = btn.getAttribute('data-id');
+              if (!action || !id) return;
+              var rec = getCurrentRecord();
+              if (action === 'toggle-core') {
+                rec.coreTasks.forEach(function (t) {
+                  if (t.id === id) t.completed = !t.completed;
+                });
+                commitData();
+                renderCoreTasksSection();
+              } else if (action === 'delete-core') {
+                rec.coreTasks = rec.coreTasks.filter(function (t) {
+                  return t.id !== id;
+                });
+                commitData();
+                renderCoreTasksSection();
+              }
+            });
+          }
+
+          // Date Navigation
+          var prevDayBtn = document.getElementById('btn-prev-day');
+          var nextDayBtn = document.getElementById('btn-next-day');
+          var goTodayBtn = document.getElementById('btn-go-today');
+
+          if (prevDayBtn) {
+            prevDayBtn.addEventListener('click', function () {
+              state.selectedDate = shiftDateString(state.selectedDate, -1);
+              renderAll();
+            });
+          }
+
+          if (nextDayBtn) {
+            nextDayBtn.addEventListener('click', function () {
+              var todayStr = getLocalDateString();
+              if (state.selectedDate < todayStr) {
+                state.selectedDate = shiftDateString(state.selectedDate, 1);
+                renderAll();
+              }
+            });
+          }
+
+          if (goTodayBtn) {
+            goTodayBtn.addEventListener('click', function () {
+              state.selectedDate = getLocalDateString();
+              renderAll();
+            });
+          }
+
+          // Dashboard Window Toggle & Chart Click/Hover
+          var btn7 = document.getElementById('btn-win-7');
+          var btn14 = document.getElementById('btn-win-14');
+          if (btn7) {
+            btn7.addEventListener('click', function () {
+              state.windowDays = 7;
+              renderDashboardSection();
+            });
+          }
+          if (btn14) {
+            btn14.addEventListener('click', function () {
+              state.windowDays = 14;
+              renderDashboardSection();
+            });
+          }
+
+          var dashContent = document.getElementById('dashboard-content');
+          if (dashContent) {
+            dashContent.addEventListener('click', function (e) {
+              var bar = e.target.closest('[data-bar-date]');
+              if (!bar) return;
+              var dStr = bar.getAttribute('data-bar-date');
+              if (dStr) {
+                state.selectedDate = dStr;
+                state.hoveredDate = null;
+                renderAll();
+              }
+            });
+
+            dashContent.addEventListener('mouseover', function (e) {
+              var bar = e.target.closest('[data-bar-date]');
+              var nextHover = bar ? bar.getAttribute('data-bar-date') : null;
+              if (nextHover !== state.hoveredDate) {
+                state.hoveredDate = nextHover;
+                var inspectTextEl = document.getElementById('chart-inspect-text');
+                if (inspectTextEl) {
+                  var targetDate = state.hoveredDate || state.selectedDate;
+                  var m = computeDayMetric(
+                    targetDate,
+                    state.data.records[targetDate]
+                  );
+                  inspectTextEl.innerHTML =
+                    escapeHtml(formatKoreanDate(m.date)) +
+                    ' · ' +
+                    (m.adherenceRate !== null
+                      ? '<strong style="color:#111827;">' +
+                        m.adherenceRate +
+                        '% (' +
+                        m.keptCount +
+                        '/' +
+                        m.evaluatedCount +
+                        ')</strong>'
+                      : '마감 기록 없음');
+                }
+              }
+            });
+
+            dashContent.addEventListener('mouseleave', function () {
+              if (state.hoveredDate !== null) {
+                state.hoveredDate = null;
+                var inspectTextEl = document.getElementById('chart-inspect-text');
+                if (inspectTextEl) {
+                  var m = computeDayMetric(
+                    state.selectedDate,
+                    state.data.records[state.selectedDate]
+                  );
+                  inspectTextEl.innerHTML =
+                    escapeHtml(formatKoreanDate(m.date)) +
+                    ' · ' +
+                    (m.adherenceRate !== null
+                      ? '<strong style="color:#111827;">' +
+                        m.adherenceRate +
+                        '% (' +
+                        m.keptCount +
+                        '/' +
+                        m.evaluatedCount +
+                        ')</strong>'
+                      : '마감 기록 없음');
+                }
+              }
+            });
+          }
+
+          // End of Day Review Button
+          var eodBtn = document.getElementById('btn-eod-review');
+          if (eodBtn) {
+            eodBtn.addEventListener('click', function () {
+              var rec = getCurrentRecord();
+              var hasPending = rec.antiTodos.some(function (i) {
+                return i.status === 'pending';
+              });
+              var sectionEl = document.getElementById('anti-todo');
+              if (sectionEl) {
+                sectionEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }
+              if (hasPending) {
+                state.highlightPending = true;
+                renderAntiTodoSection();
+                if (highlightTimer) clearTimeout(highlightTimer);
+                highlightTimer = setTimeout(function () {
+                  state.highlightPending = false;
+                  renderAntiTodoSection();
+                }, 3200);
+              } else if (rec.antiTodos.length === 0 && antiInput) {
+                antiInput.focus();
+              }
+            });
+          }
+
+          // Download & Sync Modal
+          var dlTopBtn = document.getElementById('btn-download-html');
+          var dlFooterBtn = document.getElementById('btn-download-footer');
+          var closeExportBtn = document.getElementById('btn-close-export');
+          var exportModal = document.getElementById('export-modal');
+          var includeDataChk = document.getElementById('chk-include-data');
+          var directHtmlLink = document.getElementById('direct-html-link');
+          var copyHtmlBtn = document.getElementById('btn-copy-html');
+          var exportJsonBtn = document.getElementById('btn-export-json');
+          var importJsonInput = document.getElementById('input-import-json');
+
+          if (dlTopBtn) {
+            dlTopBtn.addEventListener('click', openExportModalAndDownload);
+          }
+          if (dlFooterBtn) {
+            dlFooterBtn.addEventListener('click', openExportModalAndDownload);
+          }
+          if (closeExportBtn && exportModal) {
+            closeExportBtn.addEventListener('click', function () {
+              exportModal.hidden = true;
+            });
+          }
+          if (exportModal) {
+            exportModal.addEventListener('click', function (e) {
+              if (e.target === exportModal) exportModal.hidden = true;
+            });
+          }
+          if (includeDataChk) {
+            includeDataChk.addEventListener('change', refreshDownloadLinkHref);
+          }
+          if (directHtmlLink) {
+            directHtmlLink.addEventListener('click', function () {
+              showToast('index.html 파일 저장을 요청했습니다.');
+            });
+          }
+          if (copyHtmlBtn) {
+            copyHtmlBtn.addEventListener('click', function () {
+              var includeData = includeDataChk ? includeDataChk.checked : true;
+              var htmlContent = buildStandaloneHtmlDocument(includeData);
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard
+                  .writeText(htmlContent)
+                  .then(function () {
+                    showToast('index.html 전체 코드가 클립보드에 복사되었습니다.');
+                  })
+                  .catch(function () {
+                    showToast('복사 권한이 차단되었습니다. 파일 저장을 이용해 주세요.');
+                  });
+              } else {
+                var ta = document.createElement('textarea');
+                ta.value = htmlContent;
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                try {
+                  document.execCommand('copy');
+                  showToast('index.html 전체 코드가 클립보드에 복사되었습니다.');
+                } catch (err) {
+                  showToast('복사에 실패했습니다.');
+                }
+                document.body.removeChild(ta);
+              }
+            });
+          }
+          if (exportJsonBtn) {
+            exportJsonBtn.addEventListener('click', function () {
+              var jsonBlob = new Blob([JSON.stringify(state.data, null, 2)], {
+                type: 'application/json;charset=utf-8',
+              });
+              var url = URL.createObjectURL(jsonBlob);
+              var link = document.createElement('a');
+              link.href = url;
+              link.download = 'anti-todo-backup-' + getLocalDateString() + '.json';
+              document.body.appendChild(link);
+              link.click();
+              document.body.removeChild(link);
+              setTimeout(function () {
+                URL.revokeObjectURL(url);
+              }, 1000);
+              showToast('기록 백업(.json) 파일이 저장되었습니다.');
+            });
+          }
+          if (importJsonInput) {
+            importJsonInput.addEventListener('change', function (e) {
+              var file = e.target.files && e.target.files[0];
+              if (!file) return;
+              var reader = new FileReader();
+              reader.onload = function () {
+                try {
+                  var imported = JSON.parse(String(reader.result || ''));
+                  if (!imported || typeof imported !== 'object' || !imported.records) {
+                    showToast('올바른 절제 노트 백업(.json) 파일이 아닙니다.');
+                    return;
+                  }
+                  state.data = {
+                    records: imported.records,
+                    hasDemoSeed: Boolean(imported.hasDemoSeed),
+                  };
+                  commitData();
+                  renderAll();
+                  if (exportModal) exportModal.hidden = true;
+                  showToast('기록 파일이 성공적으로 연동되었습니다.');
+                } catch (err) {
+                  showToast('JSON 파일을 읽는 중 오류가 발생했습니다.');
+                }
+              };
+              reader.readAsText(file);
+              importJsonInput.value = '';
+            });
+          }
+
+          // Reset Modal
+          var openResetBtn = document.getElementById('btn-open-reset');
+          var cancelResetBtn = document.getElementById('btn-cancel-reset');
+          var confirmResetBtn = document.getElementById('btn-confirm-reset');
+          var resetModal = document.getElementById('reset-modal');
+
+          if (openResetBtn && resetModal) {
+            openResetBtn.addEventListener('click', function () {
+              resetModal.hidden = false;
+            });
+          }
+          if (cancelResetBtn && resetModal) {
+            cancelResetBtn.addEventListener('click', function () {
+              resetModal.hidden = true;
+            });
+          }
+          if (confirmResetBtn && resetModal) {
+            confirmResetBtn.addEventListener('click', function () {
+              var today = getLocalDateString();
+              var emptyRecords = {};
+              emptyRecords[today] = createEmptyRecord(today);
+              state.data = {
+                records: emptyRecords,
+                hasDemoSeed: false,
+              };
+              state.selectedDate = today;
+              commitData();
+              resetModal.hidden = true;
+              renderAll();
+              showToast('모든 절제 기록이 초기화되었습니다.');
+            });
+          }
+        }
+
+        bindEvents();
+        renderAll();
+      })();
+    </script>
+  </body>
+</html>
